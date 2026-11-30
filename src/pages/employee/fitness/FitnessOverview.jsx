@@ -21,7 +21,8 @@ import { getRoutineById, getExerciseById } from '../../../services/exerciseServi
 
 export default function FitnessOverview() {
   const navigate = useNavigate()
-  const { profile, activitySummary, createWorkoutSession } = useFitness()
+  const { profile, activitySummary, createWorkoutSession, workoutRecords } = useFitness()
+  const latestWorkout = workoutRecords?.[0] || null
 
   const handleStartQuickDeskReset = () => {
     const routine = getRoutineById('rt_desk_reset')
@@ -185,32 +186,51 @@ export default function FitnessOverview() {
                 </Badge>
               </div>
 
-              {activitySummary.hasRecords ? (
-                <div className="py-6 text-center space-y-2">
-                  <span className="text-3xl font-extrabold text-slate-900">
-                    {activitySummary.totalWorkouts}
-                  </span>
-                  <span className="text-xs text-slate-500 ml-1">sessions completed</span>
-                  <p className="text-xs text-slate-400">
-                    Total: {activitySummary.totalMinutes} active minutes
-                  </p>
+              {latestWorkout ? (
+                <div className="py-4 space-y-3">
+                  <div className="text-center">
+                    <span className="text-3xl font-extrabold text-slate-900">
+                      {workoutRecords.length}
+                    </span>
+                    <span className="text-xs text-slate-500 ml-1">sessions logged</span>
+                    <p className="text-xs text-slate-400">
+                      Total: {activitySummary.totalMinutes} active minutes
+                    </p>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-purple-50/60 border border-purple-100 text-left">
+                    <div className="flex items-center justify-between text-[10px] font-bold text-purple-700 uppercase">
+                      <span>Latest Workout</span>
+                      <span>{new Date(latestWorkout.completedAt || latestWorkout.date).toLocaleDateString()}</span>
+                    </div>
+                    <div className="text-xs font-bold text-slate-900 mt-0.5 truncate">
+                      {latestWorkout.title}
+                    </div>
+                    <div className="text-[11px] text-slate-500">
+                      {latestWorkout.durationMinutes}m • {latestWorkout.status === 'completed' ? 'Completed' : 'Partially Completed'}
+                    </div>
+                  </div>
                 </div>
               ) : (
-                <div className="py-7 text-center space-y-2">
+                <div className="py-6 text-center space-y-2">
                   <div className="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
                     <Activity className="w-5 h-5" />
                   </div>
-                  <h4 className="text-xs font-semibold text-slate-700">No Workouts Logged Yet</h4>
+                  <h4 className="text-xs font-semibold text-slate-700">No Sessions Recorded</h4>
                   <p className="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed">
-                    SYNC FLOW never displays fabricated workout statistics. Workouts will be tracked once sessions are completed in Step 7.2.
+                    Start a 5-minute desk reset or browse routines to record your first movement session.
                   </p>
                 </div>
               )}
             </div>
 
-            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-              <span>Zero-Fabrication Metric</span>
-              <span>Session In-Memory</span>
+            <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
+              <Link to="/employee/fitness/history" className="font-bold text-purple-700 hover:text-purple-900">
+                View History →
+              </Link>
+              <Link to="/employee/fitness/progress" className="font-semibold text-slate-500 hover:text-slate-800">
+                View Insights →
+              </Link>
             </div>
           </div>
 
@@ -347,8 +367,8 @@ export default function FitnessOverview() {
           </div>
         </div>
 
-        {/* Row 4: Navigation Entry Points to Workouts, Progress & History */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* Row 4: Navigation Entry Points to Workouts, Progress, History & Assistant */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <Link
             to="/employee/fitness/workouts"
             className="p-6 rounded-2xl bg-white border border-slate-200/80 hover:border-purple-300 hover:shadow-xs transition-all flex flex-col justify-between group text-left"
@@ -359,7 +379,7 @@ export default function FitnessOverview() {
                   <Dumbbell className="w-6 h-6" />
                 </div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
-                  Step 7.2
+                  Library
                 </span>
               </div>
               <h4 className="text-base font-bold text-slate-900 group-hover:text-purple-700 transition-colors">
@@ -415,14 +435,40 @@ export default function FitnessOverview() {
                 </span>
               </div>
               <h4 className="text-base font-bold text-slate-900 group-hover:text-amber-800 transition-colors">
-                Workout History & Day Logs
+                Workout History & Logs
               </h4>
               <p className="text-xs text-slate-500 mt-1.5 leading-relaxed">
-                Chronological log of completed sessions, exercises performed, and subjective physical comfort ratings.
+                Chronological log of completed sessions, exercises performed, sets, and verified repetitions.
               </p>
             </div>
             <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-800">
               <span>Open History</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+            </div>
+          </Link>
+
+          <Link
+            to="/employee/fitness/assistant"
+            className="p-6 rounded-2xl bg-gradient-to-br from-purple-900 to-indigo-900 text-white hover:shadow-md transition-all flex flex-col justify-between group text-left relative overflow-hidden"
+          >
+            <div>
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 rounded-2xl bg-white/10 text-white group-hover:scale-105 transition-transform border border-white/10">
+                  <Sparkles className="w-6 h-6 text-purple-300" />
+                </div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-purple-200 bg-white/10 px-2 py-0.5 rounded-full border border-white/20">
+                  Step 7.5
+                </span>
+              </div>
+              <h4 className="text-base font-bold text-white group-hover:text-purple-200 transition-colors">
+                Fitness AI Assistant
+              </h4>
+              <p className="text-xs text-purple-200/80 mt-1.5 leading-relaxed">
+                Ask questions, discover desk-friendly routines, and receive personalized movement recommendations.
+              </p>
+            </div>
+            <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs font-bold text-purple-200 group-hover:text-white">
+              <span>Chat with Assistant</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
             </div>
           </Link>

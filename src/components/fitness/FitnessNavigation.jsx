@@ -4,7 +4,8 @@ import {
   User,
   Dumbbell,
   TrendingUp,
-  History
+  History,
+  Sparkles
 } from 'lucide-react'
 
 export default function FitnessNavigation() {
@@ -34,6 +35,11 @@ export default function FitnessNavigation() {
       name: 'Workout History',
       path: '/employee/fitness/history',
       icon: History,
+    },
+    {
+      name: 'Fitness Assistant',
+      path: '/employee/fitness/assistant',
+      icon: Sparkles,
     },
   ]
 

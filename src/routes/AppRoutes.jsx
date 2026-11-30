@@ -53,10 +53,9 @@ import FitnessProfile from '../pages/employee/fitness/FitnessProfile'
 import WorkoutLibraryPage from '../pages/employee/fitness/WorkoutLibraryPage'
 import ExerciseDetailPage from '../pages/employee/fitness/ExerciseDetailPage'
 import WorkoutSessionPage from '../pages/employee/fitness/WorkoutSessionPage'
-import {
-  FitnessProgressPlaceholder,
-  FitnessHistoryPlaceholder,
-} from '../pages/employee/fitness/FitnessPlaceholderPages'
+import WorkoutHistoryPage from '../pages/employee/fitness/WorkoutHistoryPage'
+import FitnessProgressPage from '../pages/employee/fitness/FitnessProgressPage'
+import FitnessAssistantPage from '../pages/employee/fitness/FitnessAssistantPage'
 
 export default function AppRoutes() {
   return (
@@ -98,8 +97,9 @@ export default function AppRoutes() {
                 <Route path="fitness/workouts" element={<WorkoutLibraryPage />} />
                 <Route path="fitness/exercise/:exerciseId" element={<ExerciseDetailPage />} />
                 <Route path="fitness/session/:sessionId" element={<WorkoutSessionPage />} />
-                <Route path="fitness/progress" element={<FitnessProgressPlaceholder />} />
-                <Route path="fitness/history" element={<FitnessHistoryPlaceholder />} />
+                <Route path="fitness/progress" element={<FitnessProgressPage />} />
+                <Route path="fitness/history" element={<WorkoutHistoryPage />} />
+                <Route path="fitness/assistant" element={<FitnessAssistantPage />} />
 
                 <Route
                   path="mobility/assistant"

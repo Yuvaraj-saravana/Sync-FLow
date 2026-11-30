@@ -280,12 +280,38 @@ export function FitnessProvider({ children }) {
 
       const newRecord = {
         id: `rec_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
+        sessionId: finalizedSession.id,
         date: endedAt.split('T')[0],
         workoutId: finalizedSession.sourceId || finalizedSession.id,
         title: finalizedSession.title,
         category: primaryCategory,
         durationMinutes: durationMins,
+        totalElapsedSeconds: finalizedSession.totalElapsedSeconds || durationMins * 60,
         completedAt: endedAt,
+        status,
+        totalExercises: finalSummary.totalExercises || finalizedSession.movements?.length || 0,
+        exercisesCompleted: finalSummary.exercisesCompleted || 0,
+        exercisesSkipped: finalSummary.exercisesSkipped || 0,
+        setsCompleted: finalSummary.setsCompleted || 0,
+        totalRepsCompleted: finalSummary.totalRepsCompleted || 0,
+        movements: (finalizedSession.movements || []).map((m) => ({
+          exerciseId: m.exerciseId,
+          name: m.name,
+          category: m.category,
+          isCompleted: Boolean(m.isCompleted),
+          isSkipped: Boolean(m.isSkipped),
+          skipReason: m.skipReason || null,
+          prescriptionType: m.prescriptionType || 'reps',
+          totalSets: m.totalSets || 1,
+          sets: (m.sets || []).map((s) => ({
+            setNumber: s.setNumber,
+            isCompleted: Boolean(s.isCompleted),
+            completedReps: s.completedReps,
+            targetReps: s.targetReps,
+            completedAt: s.completedAt || null,
+          })),
+          durationSpentSeconds: m.durationSpentSeconds || 0,
+        })),
         notes: status === 'partially_completed' ? 'Partially completed workout session' : 'Completed guided workout session',
       }
 
@@ -308,6 +334,14 @@ export function FitnessProvider({ children }) {
     return sessionSummaries[sessionId] || null
   }, [sessionSummaries])
 
+  /**
+   * Retrieves an individual workout record by ID
+   */
+  const getWorkoutRecordById = useCallback((recordId) => {
+    if (!recordId) return null
+    return workoutRecords.find((r) => r.id === recordId) || null
+  }, [workoutRecords])
+
   return (
     <FitnessContext.Provider
       value={{
@@ -317,7 +351,7 @@ export function FitnessProvider({ children }) {
         workoutRecords,
         activitySummary,
         isSessionOnly: true,
-        // Step 7.3: Session actions
+        // Step 7.3 & 7.4: Session & history actions
         createWorkoutSession,
         getSession,
         updateSessionState,
@@ -329,6 +363,7 @@ export function FitnessProvider({ children }) {
         skipExercise,
         endWorkoutSession,
         getSessionSummary,
+        getWorkoutRecordById,
       }}
     >
       {children}
