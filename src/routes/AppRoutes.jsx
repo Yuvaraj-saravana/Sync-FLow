@@ -50,8 +50,9 @@ import FoodScannerPage from '../pages/employee/nutrition/FoodScannerPage'
 import { FitnessProvider } from '../context/FitnessContext'
 import FitnessOverview from '../pages/employee/fitness/FitnessOverview'
 import FitnessProfile from '../pages/employee/fitness/FitnessProfile'
+import WorkoutLibraryPage from '../pages/employee/fitness/WorkoutLibraryPage'
+import ExerciseDetailPage from '../pages/employee/fitness/ExerciseDetailPage'
 import {
-  WorkoutLibraryPlaceholder,
   FitnessProgressPlaceholder,
   FitnessHistoryPlaceholder,
 } from '../pages/employee/fitness/FitnessPlaceholderPages'
@@ -93,7 +94,8 @@ export default function AppRoutes() {
                 {/* Fitness AI Routes */}
                 <Route path="fitness" element={<FitnessOverview />} />
                 <Route path="fitness/profile" element={<FitnessProfile />} />
-                <Route path="fitness/workouts" element={<WorkoutLibraryPlaceholder />} />
+                <Route path="fitness/workouts" element={<WorkoutLibraryPage />} />
+                <Route path="fitness/exercise/:exerciseId" element={<ExerciseDetailPage />} />
                 <Route path="fitness/progress" element={<FitnessProgressPlaceholder />} />
                 <Route path="fitness/history" element={<FitnessHistoryPlaceholder />} />
 
