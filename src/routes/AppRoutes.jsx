@@ -42,11 +42,9 @@ import CycleSettings from '../pages/employee/cycle/CycleSettings'
 import { NutritionProvider } from '../context/NutritionContext'
 import NutritionOverview from '../pages/employee/nutrition/NutritionOverview'
 import NutritionProfile from '../pages/employee/nutrition/NutritionProfile'
-import {
-  MealPlannerPlaceholder,
-  FoodScannerPlaceholder,
-  NutritionHistoryPlaceholder,
-} from '../pages/employee/nutrition/NutritionPlaceholderPages'
+import MealPlannerPage from '../pages/employee/nutrition/MealPlannerPage'
+import NutritionHistoryPage from '../pages/employee/nutrition/NutritionHistoryPage'
+import { FoodScannerPlaceholder } from '../pages/employee/nutrition/NutritionPlaceholderPages'
 
 export default function AppRoutes() {
   return (
@@ -73,9 +71,9 @@ export default function AppRoutes() {
             <Route path="cycle/settings" element={<CycleSettings />} />
             <Route path="nutrition" element={<NutritionOverview />} />
             <Route path="nutrition/profile" element={<NutritionProfile />} />
-            <Route path="nutrition/meal-planner" element={<MealPlannerPlaceholder />} />
+            <Route path="nutrition/meal-planner" element={<MealPlannerPage />} />
             <Route path="nutrition/food-scanner" element={<FoodScannerPlaceholder />} />
-            <Route path="nutrition/history" element={<NutritionHistoryPlaceholder />} />
+            <Route path="nutrition/history" element={<NutritionHistoryPage />} />
             <Route
               path="fitness"
             element={
