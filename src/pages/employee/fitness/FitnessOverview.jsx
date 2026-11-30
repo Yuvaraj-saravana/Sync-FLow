@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity,
   ShieldCheck,
@@ -10,15 +10,36 @@ import {
   TrendingUp,
   History,
   Info,
-  CheckCircle2
+  CheckCircle2,
+  Play
 } from 'lucide-react'
 import PageContainer from '../../../components/layout/PageContainer'
 import Badge from '../../../components/common/Badge'
 import FitnessNavigation from '../../../components/fitness/FitnessNavigation'
 import { useFitness } from '../../../context/useFitness'
+import { getRoutineById, getExerciseById } from '../../../services/exerciseService'
 
 export default function FitnessOverview() {
-  const { profile, activitySummary } = useFitness()
+  const navigate = useNavigate()
+  const { profile, activitySummary, createWorkoutSession } = useFitness()
+
+  const handleStartQuickDeskReset = () => {
+    const routine = getRoutineById('rt_desk_reset')
+    if (!routine) return
+    const movementsWithRef = (routine.movements || []).map((m) => ({
+      ...m,
+      exerciseRef: getExerciseById(m.exerciseId),
+    }))
+    const res = createWorkoutSession({
+      routine: {
+        ...routine,
+        movements: movementsWithRef,
+      },
+    })
+    if (res.success && res.session) {
+      navigate(`/employee/fitness/session/${res.session.id}`)
+    }
+  }
 
   // Movement categories preview cards
   const workoutCategories = [
@@ -68,6 +89,13 @@ export default function FitnessOverview() {
       }
       actions={
         <div className="flex items-center gap-2">
+          <button
+            onClick={handleStartQuickDeskReset}
+            className="text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3.5 py-1.5 rounded-xl transition-colors inline-flex items-center gap-1.5 shadow-2xs"
+          >
+            <Play className="w-3.5 h-3.5 fill-purple-700" />
+            <span>5-Min Desk Reset</span>
+          </button>
           <Link
             to="/employee/fitness/profile"
             className="text-xs font-semibold text-white bg-purple-700 hover:bg-purple-800 px-3.5 py-1.5 rounded-xl shadow-xs transition-colors inline-flex items-center gap-1.5"

@@ -7,7 +7,7 @@
  */
 
 import { useMemo } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Clock,
@@ -19,20 +19,32 @@ import {
   Layers,
   ChevronRight,
   ShieldCheck,
-  RotateCcw
+  RotateCcw,
+  Play
 } from 'lucide-react'
 
 import PageContainer from '../../../components/layout/PageContainer'
 import Badge from '../../../components/common/Badge'
 import FitnessNavigation from '../../../components/fitness/FitnessNavigation'
+import { useFitness } from '../../../context/useFitness'
 import { getExerciseById, getAllRoutines } from '../../../services/exerciseService'
 
 export default function ExerciseDetailPage() {
   const { exerciseId } = useParams()
+  const navigate = useNavigate()
+  const { createWorkoutSession } = useFitness()
 
   const exercise = useMemo(() => {
     return getExerciseById(exerciseId)
   }, [exerciseId])
+
+  const handleStartExerciseSession = () => {
+    if (!exercise) return
+    const res = createWorkoutSession({ exercise })
+    if (res.success && res.session) {
+      navigate(`/employee/fitness/session/${res.session.id}`)
+    }
+  }
 
   // Find routines containing this exercise
   const relatedRoutines = useMemo(() => {
@@ -126,8 +138,15 @@ export default function ExerciseDetailPage() {
           <span>Back to Workout Library</span>
         </Link>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span>Catalog ID: <code className="bg-slate-100 px-2 py-0.5 rounded-md font-mono text-slate-700">{exercise.id}</code></span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={handleStartExerciseSession}
+            className="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-purple-700 hover:bg-purple-800 transition-colors inline-flex items-center gap-1.5 shadow-2xs"
+          >
+            <Play className="w-3.5 h-3.5 fill-white" />
+            <span>Start Session</span>
+          </button>
+          <span className="text-xs text-slate-500 hidden sm:inline">Catalog ID: <code className="bg-slate-100 px-2 py-0.5 rounded-md font-mono text-slate-700">{exercise.id}</code></span>
         </div>
       </div>
 
@@ -301,8 +320,16 @@ export default function ExerciseDetailPage() {
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-100">
-              <div className="flex items-center gap-1.5 text-xs text-slate-400">
+            <div className="pt-2 border-t border-slate-100 space-y-3">
+              <button
+                onClick={handleStartExerciseSession}
+                className="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-purple-700 hover:bg-purple-800 transition-colors inline-flex items-center justify-center gap-2 shadow-2xs"
+              >
+                <Play className="w-3.5 h-3.5 fill-white" />
+                <span>Start Interactive Session</span>
+              </button>
+
+              <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Repeat during workday breaks as comfortable</span>
               </div>

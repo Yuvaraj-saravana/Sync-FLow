@@ -7,7 +7,7 @@
  */
 
 import { useState, useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Dumbbell,
   Search,
@@ -21,7 +21,8 @@ import {
   Layers,
   ChevronRight,
   X,
-  AlertTriangle
+  AlertTriangle,
+  Play
 } from 'lucide-react'
 
 import PageContainer from '../../../components/layout/PageContainer'
@@ -31,6 +32,7 @@ import { useFitness } from '../../../context/useFitness'
 import {
   getAllExercises,
   getAllRoutines,
+  getExerciseById,
   filterExercises,
   getRecommendedExercises,
   getRecommendedRoutines,
@@ -39,7 +41,8 @@ import {
 } from '../../../services/exerciseService'
 
 export default function WorkoutLibraryPage() {
-  const { profile } = useFitness()
+  const navigate = useNavigate()
+  const { profile, createWorkoutSession } = useFitness()
 
   // State for search and filters
   const [searchQuery, setSearchQuery] = useState('')
@@ -48,6 +51,29 @@ export default function WorkoutLibraryPage() {
   const [selectedDuration, setSelectedDuration] = useState('All')
   const [deskFriendlyOnly, setDeskFriendlyOnly] = useState(false)
   const [selectedRoutineForModal, setSelectedRoutineForModal] = useState(null)
+
+  // Start workout routine session handler
+  const handleStartRoutine = (routine) => {
+    if (!routine) return
+    const movementsWithRef = (routine.movements || []).map((m) => {
+      const exerciseRef = getExerciseById(m.exerciseId)
+      return {
+        ...m,
+        exerciseRef,
+      }
+    })
+
+    const res = createWorkoutSession({
+      routine: {
+        ...routine,
+        movements: movementsWithRef,
+      },
+    })
+
+    if (res.success && res.session) {
+      navigate(`/employee/fitness/session/${res.session.id}`)
+    }
+  }
 
   // Recommendation queries based on user profile
   const recommendedExercisesData = useMemo(() => {
@@ -276,13 +302,21 @@ export default function WorkoutLibraryPage() {
                   </div>
                 </div>
 
-                <div className="pt-5 mt-4">
+                <div className="pt-5 mt-4 flex items-center gap-2">
+                  <button
+                    onClick={() => handleStartRoutine(routine)}
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-2xs"
+                  >
+                    <Play className="w-3.5 h-3.5 fill-white" />
+                    <span>Start Routine</span>
+                  </button>
+
                   <button
                     onClick={() => setSelectedRoutineForModal(routine)}
-                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/90 transition-colors"
+                    className="px-3 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                    title="View Routine Sequence"
                   >
-                    <span>View Routine Details</span>
-                    <ChevronRight className="w-4 h-4" />
+                    <span>Details</span>
                   </button>
                 </div>
 
@@ -603,12 +637,24 @@ export default function WorkoutLibraryPage() {
             </div>
 
             {/* Modal Actions */}
-            <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
               <button
                 onClick={() => setSelectedRoutineForModal(null)}
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors"
               >
-                Close Routine Preview
+                Close Preview
+              </button>
+
+              <button
+                onClick={() => {
+                  const routineToStart = selectedRoutineForModal
+                  setSelectedRoutineForModal(null)
+                  handleStartRoutine(routineToStart)
+                }}
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors inline-flex items-center gap-2 shadow-2xs"
+              >
+                <Play className="w-4 h-4 fill-white" />
+                <span>Start Guided Workout</span>
               </button>
             </div>
           </div>
