@@ -129,7 +129,7 @@ describe('Step 8: Agent Registry & Response Contract', () => {
     const caps = listAgentCapabilities()
     const ids = caps.map((c) => c.id)
     assert.deepStrictEqual(ids, ['cycle', 'nutrition', 'fitness', 'workplace', 'general'])
-    assert.strictEqual(AGENT_REGISTRY.workplace.status, 'unavailable')
+    assert.strictEqual(AGENT_REGISTRY.workplace.status, 'available')
     assert.strictEqual(AGENT_REGISTRY.cycle.status, 'available')
   })
 

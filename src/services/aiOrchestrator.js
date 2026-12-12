@@ -59,9 +59,10 @@ const FITNESS_KEYWORDS = [
 const WORKPLACE_KEYWORDS = [
   'workplace', 'task', 'tasks', 'deadline', 'deadlines', 'workload',
   'sprint', 'sprints', 'deliverable', 'deliverables', 'manager', 'team lead',
-  'availability', 'focus hour', 'focus hours', 'work calendar', 'meeting',
-  'meetings', 'draft a message', 'send a message', 'send message', 'slack',
-  'email', 'to-do', 'todo',
+  'availability', 'focus hour', 'focus hours', 'focus period', 'focus on next',
+  'focus next', 'work calendar', 'meeting', 'meetings', 'overdue', 'pending',
+  'due this week', 'draft a message', 'send a message', 'send message',
+  'slack', 'email', 'to-do', 'todo', 'working hours',
 ]
 
 const HOLISTIC_WELLNESS_PHRASES = [
@@ -313,6 +314,9 @@ export function buildScopedAgentContext(agentId, rawContexts = {}, options = {})
       const w = rawContexts?.workplace || {}
       return {
         isAvailable: Boolean(w.isAvailable),
+        tasks: Array.isArray(w.tasks) ? w.tasks : [],
+        availabilityPreferences: w.availabilityPreferences || null,
+        referenceDate: w.referenceDate || getTodayDateString(),
         getSnapshot: typeof w.getSnapshot === 'function' ? w.getSnapshot : null,
       }
     }

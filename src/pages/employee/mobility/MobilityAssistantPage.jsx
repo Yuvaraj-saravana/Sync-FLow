@@ -43,6 +43,7 @@ import Badge from '../../../components/common/Badge'
 import { useCycle } from '../../../context/useCycle'
 import { useNutrition } from '../../../context/useNutrition'
 import { useFitness } from '../../../context/useFitness'
+import { useWorkplace } from '../../../context/useWorkplace'
 import { useVoiceAssistant } from '../../../hooks/useVoiceAssistant'
 import {
   orchestrateQuery,
@@ -133,6 +134,10 @@ export default function MobilityAssistantPage() {
     activitySummary,
     createWorkoutSession,
   } = useFitness()
+  const {
+    tasks: workplaceTasks,
+    availabilityPreferences: workplacePreferences,
+  } = useWorkplace()
 
   const agentCapabilities = useMemo(() => listAgentCapabilities(), [])
 
@@ -218,7 +223,9 @@ export default function MobilityAssistantPage() {
             activitySummary,
           },
           workplace: {
-            isAvailable: false,
+            isAvailable: true,
+            tasks: workplaceTasks,
+            availabilityPreferences: workplacePreferences,
           },
         },
       })
@@ -504,13 +511,13 @@ export default function MobilityAssistantPage() {
                                 Cycle &amp; Bio-Rhythm, Nutrition Meal Logs &amp; Catalogue, and Fitness Workouts &amp; Analytics.
                               </p>
                             </div>
-                            <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200/70 text-xs">
-                              <div className="flex items-center gap-1.5 font-bold text-amber-900 mb-1">
-                                <Clock className="w-3.5 h-3.5 text-amber-600" />
-                                <span>Upcoming Workplace Adapter</span>
+                            <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-200/70 text-xs">
+                              <div className="flex items-center gap-1.5 font-bold text-teal-900 mb-1">
+                                <Clock className="w-3.5 h-3.5 text-teal-600" />
+                                <span>Employee Workplace &amp; Tasks</span>
                               </div>
-                              <p className="text-amber-800 text-[11px] leading-relaxed">
-                                Workplace Tasks, Schedule &amp; Team Messaging are queued for a future module and will report as unavailable for now.
+                              <p className="text-teal-800 text-[11px] leading-relaxed">
+                                Assigned tasks, deadlines, workload summaries, and availability preferences are active (Team Leader assignment &amp; messaging upcoming).
                               </p>
                             </div>
                           </div>

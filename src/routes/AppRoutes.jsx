@@ -1,8 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import {
   CheckSquare,
-  Calendar,
-  Sparkles,
   ShieldCheck,
   Settings,
   Users,
@@ -59,12 +57,20 @@ import FitnessAssistantPage from '../pages/employee/fitness/FitnessAssistantPage
 // Mobility AI Module Pages
 import MobilityAssistantPage from '../pages/employee/mobility/MobilityAssistantPage'
 
+// Workplace AI Module Pages (Step 9)
+import { WorkplaceProvider } from '../context/WorkplaceContext'
+import MyTasksPage from '../pages/employee/workplace/MyTasksPage'
+import WorkplaceCalendarPage from '../pages/employee/workplace/WorkplaceCalendarPage'
+import WorkplaceInsightsPage from '../pages/employee/workplace/WorkplaceInsightsPage'
+import WorkplacePreferencesPage from '../pages/employee/workplace/WorkplacePreferencesPage'
+
 export default function AppRoutes() {
   return (
     <CycleProvider>
       <NutritionProvider>
         <FitnessProvider>
-          <Routes>
+          <WorkplaceProvider>
+            <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
@@ -105,42 +111,11 @@ export default function AppRoutes() {
 
                 {/* Mobility AI Central Assistant Route */}
                 <Route path="mobility/assistant" element={<MobilityAssistantPage />} />
-                <Route
-                  path="tasks"
-                  element={
-                    <PlaceholderPage
-                      title="Workplace Tasks & Deliverables"
-                      description="Workplace task management organized by project requirements, deadlines, workload, and self-reported employee availability."
-                      role="Employee"
-                      icon={CheckSquare}
-                      tags={['Project Milestones', 'Deadline Tracking', 'Workload Balancing', 'Self-Selected Focus Blocks']}
-                    />
-                  }
-                />
-                <Route
-                  path="calendar"
-                  element={
-                    <PlaceholderPage
-                      title="Schedule & Work Calendar"
-                      description="Calendar integration showing meetings, deliverables, and self-selected focus hours."
-                      role="Employee"
-                      icon={Calendar}
-                      tags={['Meeting Load Balancer', 'Self-Selected Focus Time', 'Rest Breaks', 'Deliverable Milestones']}
-                    />
-                  }
-                />
-                <Route
-                  path="insights"
-                  element={
-                    <PlaceholderPage
-                      title="Personal Wellness Insights"
-                      description="Holistic personal metrics correlating self-reported energy, sleep, movement, and wellness habits."
-                      role="Employee"
-                      icon={Sparkles}
-                      tags={['Personal Trends', 'Wellness Correlations', 'Habit Tracker', 'Energy Journal']}
-                    />
-                  }
-                />
+
+                {/* Employee Workplace & Task Management Routes (Step 9) */}
+                <Route path="tasks" element={<MyTasksPage />} />
+                <Route path="calendar" element={<WorkplaceCalendarPage />} />
+                <Route path="insights" element={<WorkplaceInsightsPage />} />
                 <Route
                   path="privacy"
                   element={
@@ -153,18 +128,7 @@ export default function AppRoutes() {
                     />
                   }
                 />
-                <Route
-                  path="settings"
-                  element={
-                    <PlaceholderPage
-                      title="Employee Account & Preferences"
-                      description="Configure notifications, wearable integrations, schedule synchronization, and privacy preferences."
-                      role="Employee"
-                      icon={Settings}
-                      tags={['Notifications', 'Wearable Integrations', 'Theme & Density', 'Language & Locale']}
-                    />
-                  }
-                />
+                <Route path="settings" element={<WorkplacePreferencesPage />} />
               </Route>
 
               {/* Team Leader Hub Routes */}
@@ -360,7 +324,8 @@ export default function AppRoutes() {
 
             {/* Fallback to Landing Page */}
             <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+            </Routes>
+          </WorkplaceProvider>
         </FitnessProvider>
       </NutritionProvider>
     </CycleProvider>
