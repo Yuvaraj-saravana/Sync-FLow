@@ -1,6 +1,5 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import {
-  Bot,
   CheckSquare,
   Calendar,
   Sparkles,
@@ -57,6 +56,9 @@ import WorkoutHistoryPage from '../pages/employee/fitness/WorkoutHistoryPage'
 import FitnessProgressPage from '../pages/employee/fitness/FitnessProgressPage'
 import FitnessAssistantPage from '../pages/employee/fitness/FitnessAssistantPage'
 
+// Mobility AI Module Pages
+import MobilityAssistantPage from '../pages/employee/mobility/MobilityAssistantPage'
+
 export default function AppRoutes() {
   return (
     <CycleProvider>
@@ -101,18 +103,8 @@ export default function AppRoutes() {
                 <Route path="fitness/history" element={<WorkoutHistoryPage />} />
                 <Route path="fitness/assistant" element={<FitnessAssistantPage />} />
 
-                <Route
-                  path="mobility/assistant"
-                  element={
-                    <PlaceholderPage
-                      title="Mobility AI – Personal AI Assistant"
-                      description="Central personal AI assistant supporting text and voice conversations, wellness, nutrition, fitness, schedule, task updates, and employee-approved communication drafting."
-                      role="Employee"
-                      icon={Bot}
-                      tags={['Voice & Text Chat', 'Wellness & Cycle Queries', 'Task Updates', 'Drafting Co-Pilot', 'Cross-Module Insights']}
-                    />
-                  }
-                />
+                {/* Mobility AI Central Assistant Route */}
+                <Route path="mobility/assistant" element={<MobilityAssistantPage />} />
                 <Route
                   path="tasks"
                   element={

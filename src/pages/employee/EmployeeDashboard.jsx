@@ -1,466 +1,554 @@
-﻿import { Link } from 'react-router-dom'
+﻿import { useState, useMemo } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Sparkles,
-  MoonStar,
-  Activity,
-  Apple,
-  CheckSquare,
+  HeartHandshake,
+  Utensils,
+  Dumbbell,
+  Play,
+  Bot,
+  Camera,
+  Calendar,
   Clock,
-  Droplets,
   ShieldCheck,
-  Zap,
-  Info,
   Lock,
   ArrowRight,
-  Bot
+  CheckCircle2,
+  Circle,
+  TrendingUp,
+  Info
 } from 'lucide-react'
 import PageContainer from '../../components/layout/PageContainer'
-import StatCard from '../../components/common/StatCard'
 import Badge from '../../components/common/Badge'
-import DataStateWrapper from '../../components/common/DataStateWrapper'
-import { useEmployeeDashboard } from '../../hooks/useEmployeeDashboard'
+import { useCycle } from '../../context/useCycle'
+import { useNutrition } from '../../context/useNutrition'
+import { useFitness } from '../../context/useFitness'
+import { getTodayDateString } from '../../utils/dateUtils'
+import { getAllRoutines } from '../../services/exerciseService'
 
 export default function EmployeeDashboard() {
-  const {
-    isDemo,
-    status,
-    overview,
-    cycle,
-    nutrition,
-    fitness,
-    tasks,
-    mobility,
-  } = useEmployeeDashboard()
+  const navigate = useNavigate()
+
+  // Real context bindings (session-only, private to employee)
+  const { profile: cycleProfile, cycleSummary, checkIns } = useCycle()
+  const { mealRecords } = useNutrition()
+  const { workoutRecords, startWorkoutSession } = useFitness()
+
+  // Date and greeting
+  const [currentDate] = useState(() => new Date())
+  const todayStr = useMemo(() => getTodayDateString(), [])
+  const todayFormatted = useMemo(() => {
+    return currentDate.toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric'
+    })
+  }, [currentDate])
+
+  const greeting = useMemo(() => {
+    const hour = currentDate.getHours()
+    if (hour < 12) return 'Good morning'
+    if (hour < 17) return 'Good afternoon'
+    return 'Good evening'
+  }, [currentDate])
+
+  // Derived real stats
+  const todayCheckIn = useMemo(() => {
+    return checkIns?.find((c) => c.date === todayStr) || null
+  }, [checkIns, todayStr])
+
+  const todayMeals = useMemo(() => {
+    const records = mealRecords?.[todayStr] || {}
+    const b = records.breakfast || []
+    const l = records.lunch || []
+    const d = records.dinner || []
+    const s = records.snacks || []
+    const all = [...b, ...l, ...d, ...s]
+    const totalCals = all.reduce((sum, item) => sum + (Number(item.calories) || 0), 0)
+    return {
+      count: all.length,
+      calories: totalCals,
+      hasRecords: all.length > 0
+    }
+  }, [mealRecords, todayStr])
+
+  const fitnessSummary = useMemo(() => {
+    const records = workoutRecords || []
+    const todaySessions = records.filter((r) => {
+      const recDate = r.date || (r.completedAt ? r.completedAt.slice(0, 10) : '')
+      return recDate === todayStr
+    })
+    const totalMinutesToday = todaySessions.reduce((sum, r) => sum + (Number(r.durationMinutes) || 0), 0)
+    return {
+      totalOverall: records.length,
+      todayCount: todaySessions.length,
+      todayMinutes: totalMinutesToday,
+      latest: records[0] || null
+    }
+  }, [workoutRecords, todayStr])
+
+  // Quick 1-click start for 5-Min Desk Reset
+  const handleQuickDeskReset = () => {
+    const routines = getAllRoutines()
+    const deskRoutine = routines.find((r) => r.id === 'rt_desk_reset') || routines[0]
+    if (deskRoutine) {
+      const session = startWorkoutSession(deskRoutine.title, deskRoutine.movements, {
+        routineId: deskRoutine.id,
+        category: deskRoutine.categories?.[0] || 'Stretching',
+        estimatedMinutes: deskRoutine.estimatedMinutes
+      })
+      if (session?.id) {
+        navigate(`/employee/fitness/session/${session.id}`)
+      }
+    }
+  }
+
+  // Quick checklist completion states
+  const checklist = [
+    {
+      id: 'checkin',
+      title: 'Daily Wellness Check-In',
+      subtitle: todayCheckIn
+        ? `Logged (${todayCheckIn.energy || 'Good'} energy)`
+        : 'Track your daily energy, focus & comfort',
+      done: Boolean(todayCheckIn),
+      actionText: todayCheckIn ? 'Review' : 'Check In',
+      link: '/employee/cycle/check-in'
+    },
+    {
+      id: 'nutrition',
+      title: 'Workday Nutrition Log',
+      subtitle: todayMeals.hasRecords
+        ? `${todayMeals.count} food items logged (~${todayMeals.calories} kcal)`
+        : 'Plan or record breakfast, lunch & snacks',
+      done: todayMeals.hasRecords,
+      actionText: todayMeals.hasRecords ? 'Add Item' : 'Plan Meal',
+      link: '/employee/nutrition/meal-planner'
+    },
+    {
+      id: 'movement',
+      title: 'Ergonomic Desk Break',
+      subtitle: fitnessSummary.todayCount > 0
+        ? `${fitnessSummary.todayCount} session completed (${fitnessSummary.todayMinutes} mins)`
+        : '5-minute micro-stretch to relieve neck & back',
+      done: fitnessSummary.todayCount > 0,
+      actionText: fitnessSummary.todayCount > 0 ? 'Start Another' : 'Start 5-Min',
+      onClick: handleQuickDeskReset
+    }
+  ]
 
   return (
-    <PageContainer
-      title="Employee Wellness & Productivity"
-      subtitle="Personalized wellness metrics and project task organization with employee-controlled privacy"
-      badge={
-        <Badge variant="purple" size="md">
-          <Sparkles className="w-3 h-3 text-purple-600" />
-          <span>{cycle.phaseName} · Day {cycle.currentDay}</span>
-        </Badge>
-      }
-      actions={
-        <div className="flex items-center gap-2">
-          <Link
-            to="/employee/insights"
-            className="text-xs font-semibold text-purple-700 hover:text-purple-800 bg-purple-50 hover:bg-purple-100 border border-purple-200/80 px-3 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Personal Insights</span>
-          </Link>
-          <Badge variant="sage" size="md">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Employee-Controlled Privacy</span>
-          </Badge>
-        </div>
-      }
-    >
-      {/* 1. Temporary Demo Notice Banner */}
-      {isDemo && (
-        <div className="bg-purple-50/70 border border-purple-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs text-purple-900">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-purple-100 text-purple-700 shrink-0">
-              <Info className="w-4 h-4" />
-            </div>
-            <p>
-              <strong className="font-semibold">Isolated Demo Data:</strong> Dashboard displays visual mock datasets isolated from live user storage. Cycle information is strictly confidential and never shared with team leads or used to assign tasks.
-            </p>
-          </div>
-          <span className="shrink-0 font-medium text-purple-700 bg-white px-2.5 py-1 rounded-lg border border-purple-200/70 shadow-2xs">
-            Demo Store v1.0
-          </span>
-        </div>
-      )}
-
-      {/* 2. Mobility AI Quick Access Card */}
-      <div className="bg-gradient-to-r from-purple-900 via-indigo-900 to-slate-900 rounded-2xl p-5 text-white shadow-xs relative overflow-hidden flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 relative z-10">
-          <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center text-purple-300 shrink-0">
-            <Bot className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold tracking-tight text-white">{mobility.title}</h3>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-200 border border-purple-400/30">
-                Central Assistant
-              </span>
-            </div>
-            <p className="text-xs text-purple-200/80 mt-0.5 max-w-xl">
-              {mobility.prompt}
-            </p>
-          </div>
-        </div>
-
-        <Link
-          to="/employee/mobility/assistant"
-          className="relative z-10 shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-900 bg-white hover:bg-purple-50 transition-all shadow-xs hover:shadow-sm"
-        >
-          <span>{mobility.linkText}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-purple-700" />
-        </Link>
-      </div>
-
-      {/* 3. Today's Wellness & Workload Overview Cards */}
-      <section>
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-            Today's Wellness & Workload Overview
-          </h2>
-          <Link
-            to="/employee/insights"
-            className="text-xs text-purple-700 hover:text-purple-800 font-medium hover:underline inline-flex items-center gap-1"
-          >
-            <span>View Trend Insights</span>
-            <ArrowRight className="w-3 h-3" />
-          </Link>
-        </div>
-
-        <DataStateWrapper status={status.overview} loadingMessage="Loading wellness overview...">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              title={overview.energy.label}
-              value={overview.energy.value}
-              subtitle={overview.energy.subtitle}
-              badgeText={overview.energy.badgeText}
-              icon={Zap}
-              accentColor={overview.energy.accentColor}
-              to="/employee/insights"
-            />
-            <StatCard
-              title={overview.wellnessBalance.label}
-              value={overview.wellnessBalance.value}
-              subtitle={overview.wellnessBalance.subtitle}
-              badgeText={overview.wellnessBalance.badgeText}
-              icon={Sparkles}
-              accentColor={overview.wellnessBalance.accentColor}
-              to="/employee/insights"
-            />
-            <StatCard
-              title={overview.cycleInsight.label}
-              value={overview.cycleInsight.value}
-              subtitle={overview.cycleInsight.subtitle}
-              badgeText={overview.cycleInsight.badgeText}
-              icon={MoonStar}
-              accentColor={overview.cycleInsight.accentColor}
-              to="/employee/cycle"
-            />
-            <StatCard
-              title={overview.workload.label}
-              value={overview.workload.value}
-              subtitle={overview.workload.subtitle}
-              badgeText={overview.workload.badgeText}
-              icon={CheckSquare}
-              accentColor={overview.workload.accentColor}
-              to="/employee/tasks"
-            />
-          </div>
-        </DataStateWrapper>
-      </section>
-
-      {/* 4. Cycle & Wellness Section (Private to Employee) */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-100">
-              <MoonStar className="w-5 h-5" />
-            </div>
+    <PageContainer>
+      <div className="space-y-6 max-w-6xl mx-auto">
+        {/* 1. Header: Warm Greeting, Date & Privacy Status */}
+        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-7 shadow-2xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-slate-900">
-                  Cycle & Personal Wellness Insights
-                </h3>
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-700 bg-purple-50 px-2 py-0.5 rounded-full border border-purple-200">
-                  <Lock className="w-3 h-3 text-purple-600" /> Private to Employee
-                </span>
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-purple-700 mb-1">
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{todayFormatted}</span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Personal wellness trends to help you understand your rhythms. Never accessible to managers or used for task assignment.
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                {greeting}, Welcome back
+              </h1>
+              <p className="text-sm text-slate-500 mt-1">
+                Your private dashboard for personal bio-rhythm, nutrition, and workplace movement.
               </p>
             </div>
-          </div>
 
-          <div className="flex items-center gap-3">
-            <Badge variant="rose" size="md">
-              Cycle Day {cycle.currentDay} · {cycle.phaseName}
-            </Badge>
-            <Link
-              to="/employee/cycle"
-              className="text-xs font-semibold text-purple-700 hover:text-purple-800 hover:underline inline-flex items-center gap-1"
-            >
-              <span>View Cycle & Wellness</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-2 self-start sm:self-auto">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 shadow-2xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Private & Confidential</span>
+              </span>
+            </div>
           </div>
         </div>
 
-        <DataStateWrapper status={status.cycle} loadingMessage="Loading cycle analytics...">
-          <div className="pt-6 pb-2">
-            <div className="grid grid-cols-4 gap-2 mb-2 text-center text-xs">
-              {cycle.phases.map((p) => (
-                <div
-                  key={p.key}
-                  className={`py-1 px-2 rounded-lg border ${
-                    p.isActive
-                      ? 'bg-purple-50 border-2 border-purple-600 text-purple-900 font-bold shadow-2xs'
-                      : 'bg-slate-50 border-slate-200 text-slate-500'
-                  }`}
+        {/* 2. One-Touch Quick Action Bar (Top Essentials) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <Link
+            to="/employee/cycle/check-in"
+            className="group bg-white hover:bg-purple-50/50 border border-slate-200/80 hover:border-purple-300 rounded-2xl p-4 transition-all duration-200 shadow-2xs flex flex-col justify-between"
+          >
+            <div className="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <HeartHandshake className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-purple-900">
+                Daily Check-In
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {todayCheckIn ? 'Update check-in' : 'Log energy & mood'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/employee/nutrition/meal-planner"
+            className="group bg-white hover:bg-teal-50/50 border border-slate-200/80 hover:border-teal-300 rounded-2xl p-4 transition-all duration-200 shadow-2xs flex flex-col justify-between"
+          >
+            <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Utensils className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-teal-900">
+                Log Meals
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                {todayMeals.hasRecords ? `${todayMeals.count} items recorded` : 'Plan meals & snacks'}
+              </p>
+            </div>
+          </Link>
+
+          <button
+            onClick={handleQuickDeskReset}
+            className="group bg-white hover:bg-indigo-50/50 border border-slate-200/80 hover:border-indigo-300 rounded-2xl p-4 transition-all duration-200 shadow-2xs flex flex-col justify-between text-left cursor-pointer"
+          >
+            <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Play className="w-5 h-5 fill-current" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-indigo-900">
+                5-Min Desk Reset
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Start instant stretch
+              </p>
+            </div>
+          </button>
+
+          <Link
+            to="/employee/fitness/assistant"
+            className="group bg-white hover:bg-rose-50/50 border border-slate-200/80 hover:border-rose-300 rounded-2xl p-4 transition-all duration-200 shadow-2xs flex flex-col justify-between"
+          >
+            <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-700 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+              <Bot className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-rose-900">
+                Fitness AI Assistant
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Ask routines & technique
+              </p>
+            </div>
+          </Link>
+        </div>
+
+        {/* 3. The 3 Primary Wellness Pillars */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Card A: Cycle & Bio-Rhythm */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between hover:border-purple-200 transition-colors">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-purple-50 text-purple-700 rounded-xl">
+                    <Sparkles className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900">Cycle & Bio-Rhythm</h2>
+                </div>
+                <Badge variant="purple" size="sm">
+                  {cycleProfile?.isConfigured
+                    ? (cycleSummary?.phaseName || 'Active')
+                    : 'Confidential'}
+                </Badge>
+              </div>
+
+              <div className="p-3.5 bg-purple-50/40 rounded-xl border border-purple-100/60 text-xs text-purple-950 space-y-1">
+                {cycleProfile?.isConfigured ? (
+                  <>
+                    <p className="font-semibold">
+                      Cycle Day {cycleSummary?.cycleDay || 1} • {cycleSummary?.phaseName || 'Tracking'}
+                    </p>
+                    <p className="text-purple-800 text-[11px] leading-relaxed">
+                      {cycleSummary?.description || 'Your cycle phase is estimated based on your recorded timeline.'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">Voluntary Cycle Tracking</p>
+                    <p className="text-purple-800 text-[11px] leading-relaxed">
+                      Optionally configure your cycle timeline to view estimated phase patterns and rhythm guidance.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
+                <span>Today's Check-in:</span>
+                <span className={`font-semibold ${todayCheckIn ? 'text-emerald-700' : 'text-slate-700'}`}>
+                  {todayCheckIn ? '✓ Logged' : 'Pending'}
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+              <Link
+                to="/employee/cycle/check-in"
+                className="text-purple-700 hover:text-purple-900 transition-colors"
+              >
+                Log Check-In
+              </Link>
+              <Link
+                to="/employee/cycle"
+                className="text-slate-500 hover:text-slate-800 flex items-center gap-1 transition-colors"
+              >
+                <span>Cycle Hub</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Card B: Nutrition & Fuel */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between hover:border-teal-200 transition-colors">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-teal-50 text-teal-700 rounded-xl">
+                    <Utensils className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900">Nutrition & Fuel</h2>
+                </div>
+                <Badge variant="teal" size="sm">
+                  {todayMeals.hasRecords ? `${todayMeals.count} Logged` : 'Ready'}
+                </Badge>
+              </div>
+
+              <div className="p-3.5 bg-teal-50/40 rounded-xl border border-teal-100/60 text-xs text-teal-950 space-y-1">
+                {todayMeals.hasRecords ? (
+                  <>
+                    <p className="font-semibold">
+                      ~{todayMeals.calories} kcal Recorded
+                    </p>
+                    <p className="text-teal-800 text-[11px] leading-relaxed">
+                      {todayMeals.count} meal/snack entries logged for {todayFormatted}.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">No Meals Logged Today</p>
+                    <p className="text-teal-800 text-[11px] leading-relaxed">
+                      Track breakfast, lunch, dinner, or snacks to view approximate nutritional balance.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
+                <span>AI Food Scanner:</span>
+                <Link
+                  to="/employee/nutrition/food-scanner"
+                  className="font-semibold text-teal-700 hover:underline flex items-center gap-1"
                 >
-                  <span className="block flex items-center justify-center gap-1">
-                    {p.isActive && <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-ping" />}
-                    {p.name}
-                  </span>
-                  <span className={`text-[10px] ${p.isActive ? 'text-purple-700' : 'text-slate-400'}`}>
-                    {p.days}
-                  </span>
+                  <Camera className="w-3 h-3" />
+                  <span>Scan Meal</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+              <Link
+                to="/employee/nutrition/meal-planner"
+                className="text-teal-700 hover:text-teal-900 transition-colors"
+              >
+                Meal Planner
+              </Link>
+              <Link
+                to="/employee/nutrition"
+                className="text-slate-500 hover:text-slate-800 flex items-center gap-1 transition-colors"
+              >
+                <span>Nutrition Hub</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Card C: Fitness & Movement */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-2xs flex flex-col justify-between hover:border-indigo-200 transition-colors">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <div className="p-2 bg-indigo-50 text-indigo-700 rounded-xl">
+                    <Dumbbell className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-sm font-bold text-slate-900">Fitness & Movement</h2>
+                </div>
+                <Badge variant="indigo" size="sm">
+                  {fitnessSummary.totalOverall > 0
+                    ? `${fitnessSummary.totalOverall} Sessions`
+                    : 'Library Ready'}
+                </Badge>
+              </div>
+
+              <div className="p-3.5 bg-indigo-50/40 rounded-xl border border-indigo-100/60 text-xs text-indigo-950 space-y-1">
+                {fitnessSummary.latest ? (
+                  <>
+                    <p className="font-semibold line-clamp-1">
+                      Recent: {fitnessSummary.latest.title}
+                    </p>
+                    <p className="text-indigo-800 text-[11px] leading-relaxed">
+                      {fitnessSummary.latest.durationMinutes}m duration • {fitnessSummary.latest.status === 'completed' ? 'Fully Completed' : 'Partially Completed'}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="font-semibold">20+ Workplace Exercises</p>
+                    <p className="text-indigo-800 text-[11px] leading-relaxed">
+                      Stretching, chair squats, yoga flows, and guided desk micro-breaks ready to start.
+                    </p>
+                  </>
+                )}
+              </div>
+
+              <div className="text-xs text-slate-500 flex items-center justify-between pt-1">
+                <span>Progress Insights:</span>
+                <Link
+                  to="/employee/fitness/progress"
+                  className="font-semibold text-indigo-700 hover:underline flex items-center gap-1"
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  <span>View Trends</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="pt-4 mt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold">
+              <Link
+                to="/employee/fitness/workouts"
+                className="text-indigo-700 hover:text-indigo-900 transition-colors"
+              >
+                Workout Library
+              </Link>
+              <Link
+                to="/employee/fitness"
+                className="text-slate-500 hover:text-slate-800 flex items-center gap-1 transition-colors"
+              >
+                <span>Fitness Hub</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* 4. Bottom Row: Today's Action Checklist & Ergonomic Micro-Guide */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          {/* Today's Daily Wellness Checklist */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Today's Wellness Checklist</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Quick daily actions for sustained workday vitality</p>
+              </div>
+              <span className="text-xs font-semibold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-lg">
+                {checklist.filter((i) => i.done).length} / 3 Completed
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {checklist.map((item) => (
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between p-3 rounded-xl border border-slate-100 hover:bg-slate-50/70 transition-colors gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {item.done ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-slate-300 shrink-0" />
+                    )}
+                    <div className="min-w-0">
+                      <p className={`text-xs sm:text-sm font-semibold truncate ${item.done ? 'text-slate-800' : 'text-slate-900'}`}>
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                        {item.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
+                  {item.onClick ? (
+                    <button
+                      onClick={item.onClick}
+                      className="px-3 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-colors shrink-0 cursor-pointer"
+                    >
+                      {item.actionText}
+                    </button>
+                  ) : (
+                    <Link
+                      to={item.link}
+                      className="px-3 py-1.5 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg transition-colors shrink-0"
+                    >
+                      {item.actionText}
+                    </Link>
+                  )}
                 </div>
               ))}
             </div>
-
-            <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 mt-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-purple-800">
-                  Personal Bio-Rhythm Summary (Confidential):
-                </p>
-                <p className="text-sm text-slate-700">
-                  {cycle.bioRhythmSummary}
-                </p>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-white border border-purple-200 text-purple-800">
-                  {cycle.awarenessMetric}
-                </span>
-              </div>
-            </div>
-          </div>
-        </DataStateWrapper>
-      </section>
-
-      {/* 5. Nutrition & Fitness Summaries (2-Column Grid) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Nutrition Summary */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-teal-50 text-teal-700 border border-teal-100">
-                  <Apple className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Nutrition & Metabolic Fuel
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Optional evidence-informed nutrition ideas for daily vitality
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Badge variant="teal" size="sm">{nutrition.targetPercentage}% Target</Badge>
-                <Link
-                  to="/employee/nutrition"
-                  className="text-xs font-semibold text-teal-700 hover:text-teal-800 hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Nutrition AI</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <DataStateWrapper status={status.nutrition} loadingMessage="Loading nutrition metrics...">
-              <div className="py-4 space-y-3.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600 flex items-center gap-1.5">
-                    <Droplets className="w-4 h-4 text-teal-600" /> Daily Hydration Goal
-                  </span>
-                  <span className="font-bold text-slate-800">{nutrition.hydrationCurrent}L / {nutrition.hydrationTarget}L</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-teal-600 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${nutrition.targetPercentage}%` }}
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <p className="text-xs font-semibold text-slate-700 mb-2">
-                    Optional Nutrient Support:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {nutrition.nutrientPriorities.map((item, idx) => (
-                      <span
-                        key={idx}
-                        className="text-xs bg-slate-50 border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg"
-                      >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </DataStateWrapper>
           </div>
 
-          <div className="p-3 bg-teal-50/50 border border-teal-100 rounded-xl text-xs text-teal-900 mt-2">
-            <strong>Suggested Lunch Idea:</strong> {nutrition.suggestedLunch}
+          {/* Practical Workplace Ergonomics & Micro-Pacing Guide */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">Workplace Micro-Habits</h3>
+                <p className="text-xs text-slate-500 mt-0.5">Simple ergonomic resets to prevent workday fatigue</p>
+              </div>
+              <span className="p-1 rounded-lg text-slate-400">
+                <Info className="w-4 h-4" />
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Clock className="w-3.5 h-3.5 text-purple-600" />
+                  <span>The 20-20-20 Eye Strain Reset</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Every 20 minutes of screen work, look at an object 20 feet away for at least 20 seconds to ease ciliary eye muscle tension.
+                </p>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Dumbbell className="w-3.5 h-3.5 text-teal-600" />
+                  <span>Neutral Posture Check</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Keep both feet flat on the floor, shoulders relaxed away from ears, and forearms roughly parallel to your desk surface.
+                </p>
+              </div>
+
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-slate-800">
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Sustained Hydration Rhythm</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Sip water consistently rather than consuming large amounts at once to promote sustained cognitive focus and alertness.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Fitness Summary */}
-        <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-100">
-                  <Activity className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">
-                    Fitness & Movement
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Movement routines tailored to your personal physical comfort
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2.5">
-                <Badge variant="rose" size="sm">{fitness.intensityBadge}</Badge>
-                <Link
-                  to="/employee/fitness"
-                  className="text-xs font-semibold text-rose-700 hover:text-rose-800 hover:underline inline-flex items-center gap-1"
-                >
-                  <span>Fitness AI</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <DataStateWrapper status={status.fitness} loadingMessage="Loading fitness metrics...">
-              <div className="py-4 space-y-3.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-600 flex items-center gap-1.5">
-                    <Zap className="w-4 h-4 text-rose-500" /> Active Burn
-                  </span>
-                  <span className="font-bold text-slate-800">{fitness.activeBurnKcal} / {fitness.targetBurnKcal} kcal</span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                  <div
-                    className="bg-rose-500 h-2 rounded-full transition-all duration-300"
-                    style={{ width: `${Math.round((fitness.activeBurnKcal / fitness.targetBurnKcal) * 100)}%` }}
-                  />
-                </div>
-
-                <div className="pt-2">
-                  <p className="text-xs font-semibold text-slate-700 mb-2">
-                    Suggested Movement Options:
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {fitness.movementOptions.map((opt, idx) => (
-                      <span
-                        key={idx}
-                        className={`text-xs px-2.5 py-1 rounded-lg ${
-                          opt.isPrimary
-                            ? 'bg-rose-50 border border-rose-200 text-rose-800 font-medium'
-                            : 'bg-slate-50 border border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        {opt.label}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </DataStateWrapper>
+        {/* 5. Privacy Reassurance Footnote */}
+        <div className="bg-slate-50/80 border border-slate-200/60 rounded-xl p-3.5 text-xs text-slate-500 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+            <span>
+              <strong>Zero Persistent Tracking:</strong> Your cycle dates, meals, and fitness logs exist solely in temporary browser memory. Your manager or employer cannot view your personal data.
+            </span>
           </div>
-
-          <div className="p-3 bg-rose-50/50 border border-rose-100 rounded-xl text-xs text-rose-900 mt-2">
-            <strong>Desk Micro-break:</strong> {fitness.breaksLogged} of {fitness.breaksTotal} breaks logged today. Next ergonomic stretch suggested at {fitness.nextStretchTime}.
-          </div>
+          <Link
+            to="/employee/cycle/settings"
+            className="text-xs font-medium text-slate-600 hover:text-slate-900 shrink-0 hover:underline"
+          >
+            Privacy Settings
+          </Link>
         </div>
       </div>
-
-      {/* 6. Today's Workplace Tasks Section */}
-      <section className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-xs">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-purple-50 text-purple-700 border border-purple-100">
-              <CheckSquare className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Today's Workplace Tasks
-              </h3>
-              <p className="text-xs text-slate-500">
-                Organized by project requirements, deadlines, workload, and self-reported availability & preferences
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Badge variant="purple" size="sm">{tasks.length} Tasks Active</Badge>
-            <Link
-              to="/employee/tasks"
-              className="text-xs font-semibold text-purple-700 hover:text-purple-800 hover:underline inline-flex items-center gap-1"
-            >
-              <span>Manage Tasks</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        <DataStateWrapper
-          status={status.tasks}
-          isEmpty={tasks.length === 0}
-          emptyTitle="No tasks scheduled"
-          emptyDescription="You have no workplace tasks on your schedule for today."
-          loadingMessage="Loading workplace tasks..."
-        >
-          <div className="divide-y divide-slate-100">
-            {tasks.map((task) => (
-              <div
-                key={task.id}
-                className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/70 px-2 rounded-xl transition-colors"
-              >
-                <div className="flex items-start sm:items-center gap-3">
-                  <input
-                    type="checkbox"
-                    defaultChecked={task.completed}
-                    className="mt-1 sm:mt-0 w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300"
-                  />
-                  <div>
-                    <Link
-                      to="/employee/tasks"
-                      className="text-sm font-semibold text-slate-800 hover:text-purple-700 transition-colors"
-                    >
-                      {task.title}
-                    </Link>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
-                        {task.time}
-                      </span>
-                      <span>·</span>
-                      <span className="text-purple-700 font-medium">
-                        {task.project}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <Badge variant={task.badgeVariant} size="sm">
-                    {task.requirement}
-                  </Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        </DataStateWrapper>
-      </section>
     </PageContainer>
   )
 }
