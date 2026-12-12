@@ -1,12 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import {
-  CheckSquare,
   ShieldCheck,
-  Settings,
   Users,
   Briefcase,
   BarChart3,
-  MessageSquare,
   UserCheck,
   ShieldAlert,
   Sliders,
@@ -63,6 +60,16 @@ import MyTasksPage from '../pages/employee/workplace/MyTasksPage'
 import WorkplaceCalendarPage from '../pages/employee/workplace/WorkplaceCalendarPage'
 import WorkplaceInsightsPage from '../pages/employee/workplace/WorkplaceInsightsPage'
 import WorkplacePreferencesPage from '../pages/employee/workplace/WorkplacePreferencesPage'
+
+// Team Leader Hub Pages (Step 10)
+import LeaderDashboardPage from '../pages/leader/LeaderDashboardPage'
+import TeamManagementPage from '../pages/leader/TeamManagementPage'
+import LeaderTasksListPage from '../pages/leader/LeaderTasksListPage'
+import CreateTaskPage from '../pages/leader/CreateTaskPage'
+import LeaderWorkloadPage from '../pages/leader/LeaderWorkloadPage'
+import SharedAvailabilityPage from '../pages/leader/SharedAvailabilityPage'
+import LeaderMessagesPage from '../pages/leader/LeaderMessagesPage'
+import LeaderSettingsPage from '../pages/leader/LeaderSettingsPage'
 
 export default function AppRoutes() {
   return (
@@ -131,93 +138,19 @@ export default function AppRoutes() {
                 <Route path="settings" element={<WorkplacePreferencesPage />} />
               </Route>
 
-              {/* Team Leader Hub Routes */}
+              {/* Team Leader Hub Routes (Step 10) */}
               <Route path="/leader">
                 <Route index element={<Navigate to="/leader/dashboard" replace />} />
-                <Route
-                  path="dashboard"
-                  element={
-                    <PlaceholderPage
-                      title="Team Leadership & Workload Hub"
-                      description="Team project delivery tracking, sustainable capacity planning, and empathetic management guidance. Personal cycle data is completely inaccessible."
-                      role="Team Leader"
-                      icon={LayoutDashboard}
-                      tags={['Team Capacity Overview', 'Deliverable Milestones', 'Workload Balancing', 'Support Cues']}
-                    />
-                  }
-                />
-                <Route
-                  path="team"
-                  element={
-                    <PlaceholderPage
-                      title="Team Members & Work Availability"
-                      description="Overview of squad availability and focus hours explicitly shared by employees. No private health information is visible."
-                      role="Team Leader"
-                      icon={Users}
-                      tags={['Roster Management', 'Consented Availability', 'Focus Hours', 'Check-In Schedules']}
-                    />
-                  }
-                />
-                <Route
-                  path="tasks"
-                  element={
-                    <PlaceholderPage
-                      title="Team Task & Sprint Distribution"
-                      description="Equitable project assignment based on project requirements, deadlines, team capacity, and employee availability."
-                      role="Team Leader"
-                      icon={CheckSquare}
-                      tags={['Sprint Planning', 'Task Velocity', 'Burnout Prevention', 'Dependency Mapping']}
-                    />
-                  }
-                />
-                <Route
-                  path="workload"
-                  element={
-                    <PlaceholderPage
-                      title="Workload & Capacity Analysis"
-                      description="Objective indicators of operational workload across team projects, deliverables, and delivery schedules."
-                      role="Team Leader"
-                      icon={Briefcase}
-                      tags={['Capacity Distribution', 'Overtime Prevention', 'Resource Planning', 'Workplace Cadence']}
-                    />
-                  }
-                />
-                <Route
-                  path="shared-insights"
-                  element={
-                    <PlaceholderPage
-                      title="Shared Team Availability & Capacity Insights"
-                      description="Aggregated team availability and work preferences explicitly shared by employees. No cycle or private health details are accessible."
-                      role="Team Leader"
-                      icon={BarChart3}
-                      tags={['Explicitly Consented Availability', 'Aggregated Capacity', 'Sprint Velocity', 'Workplace Cadence']}
-                    />
-                  }
-                />
-                <Route
-                  path="messages"
-                  element={
-                    <PlaceholderPage
-                      title="Team Communication & Check-Ins"
-                      description="Supportive touchpoints, asynchronous check-ins, and proactive team appreciation channels."
-                      role="Team Leader"
-                      icon={MessageSquare}
-                      tags={['Async Check-Ins', 'Kudos Wall', 'Support Channels', 'Meeting Reductions']}
-                    />
-                  }
-                />
-                <Route
-                  path="settings"
-                  element={
-                    <PlaceholderPage
-                      title="Leadership Hub Preferences"
-                      description="Configure team alerts, calendar thresholds, and meeting cadence rules."
-                      role="Team Leader"
-                      icon={Settings}
-                      tags={['Threshold Alerts', 'Sprint Rules', 'Export Reports', 'Integrations']}
-                    />
-                  }
-                />
+                <Route path="dashboard" element={<LeaderDashboardPage />} />
+                <Route path="team" element={<TeamManagementPage />} />
+                <Route path="tasks" element={<LeaderTasksListPage mode="all" />} />
+                <Route path="tasks/create" element={<CreateTaskPage />} />
+                <Route path="tasks/assigned" element={<LeaderTasksListPage mode="assigned" />} />
+                <Route path="tasks/completed" element={<LeaderTasksListPage mode="completed" />} />
+                <Route path="workload" element={<LeaderWorkloadPage />} />
+                <Route path="shared-insights" element={<SharedAvailabilityPage />} />
+                <Route path="messages" element={<LeaderMessagesPage />} />
+                <Route path="settings" element={<LeaderSettingsPage />} />
               </Route>
 
               {/* Enterprise Admin Console Routes */}
